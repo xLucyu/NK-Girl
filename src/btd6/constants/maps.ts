@@ -365,7 +365,7 @@ export const MAPS = [
     "isStandard": true
   },
   {
-    "id": "Ship Capture",
+    "id": "ShipCapture",
     "category": "Advanced",
     "mapMusic": "Sails Again",
     "hasWater": true,

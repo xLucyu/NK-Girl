@@ -1,30 +1,13 @@
 import { 
-  BOSS_RUSH_SETTINGS, 
   DEFAULT_TOWERS, 
   MAPS, 
   RawMap 
 } from "@btd6/constants";
-import { BossRushResult } from "@btd6/types";
+import type { BossRushResult, BossRushSettings, BossSpecialEntry, TowerSetting } from "@btd6/types";
 
 
 type DifficultyName = "Beginner" | "Intermediate" | "Advanced" | "Expert";
 type Difficulty = 0 | 1 | 2 | 3;
-
-interface TowerSetting {
-  chance?: number;         Chance?: number;
-  canPopLead?: boolean;    CanPopLead?: boolean;
-  canPopCamo?: boolean;    CanPopCamo?: boolean;
-  isCheapTower?: boolean;  IsCheapTower?: boolean;
-  
-}
-
-interface BossSpecialEntry {
-  Primary?: string[] | null;
-  Military?: string[] | null;
-  Magic?: string[] | null;
-  Support?: string[] | null;
-  AllTowers?: string[] | null;
-}
 
 interface GameMap {
   mapId: string;
@@ -197,33 +180,6 @@ const BOSS_BY_KEY: Record<string, string> = {
   diamondback: "Diamondback",
 };
 
-const rs = BOSS_RUSH_SETTINGS.RandomSettings as any;
-
-const SETTINGS = {
-  stageScores: BOSS_RUSH_SETTINGS.StageScores as number[],
-  randomSettings: {
-    mapDifficultyChances: rs.MapDifficultyChances as Array<Partial<Record<DifficultyName, number>>>,
-    finalStageTowerCount: rs.FinalStageTowerCount as number,
-    stageTowerIncrement: rs.StageTowerIncrement as number,
-    availableBosses: rs.AvailableBosses as string[],
-    bannedMaps: (rs.BannedMaps ?? []) as string[],
-    bannedRelics: (rs.BannedRelics ?? []) as string[],
-    bannedHeroes: (rs.BannedHeroes ?? []) as string[],
-    bannedTowers: (rs.BannedTowers ?? []) as string[],
-    relicChances: rs.RelicChances as Record<string, number>,
-    heroChances: rs.HeroChances as Record<string, number>,
-    towerSettings: rs.TowerSettings as Record<string, TowerSetting>,
-    bossSpecialTowers: rs.BossSpecialTowers as Record<string, BossSpecialEntry[]>,
-  },
-  overrides: {
-    stageMaps: ((BOSS_RUSH_SETTINGS as any).Overrides?.StageMap ?? []) as string[],
-    stageBosses: ((BOSS_RUSH_SETTINGS as any).Overrides?.StageBoss ?? []) as string[],
-    stageRelics: ((BOSS_RUSH_SETTINGS as any).Overrides?.StageRelics ?? []) as string[][],
-    hero: ((BOSS_RUSH_SETTINGS as any).Overrides?.Hero ?? null) as string | null,
-    baseTowerSet: ((BOSS_RUSH_SETTINGS as any).Overrides?.BaseTowerSet ?? null) as string[] | null,
-  },
-};
-
 const GAME_MAPS: GameMap[] = (MAPS as RawMap[])
   .filter((m) => m.category in DIFFICULTY_BY_NAME)
   .map((m) => ({
@@ -238,8 +194,8 @@ const towerFlag = (s: TowerSetting | undefined, ...keys: (keyof TowerSetting)[])
 const towerChance = (ts: Record<string, TowerSetting>, id: string) =>
   Number(ts[id]?.chance ?? ts[id]?.Chance ?? 0);
 
-function rollDifficulty(rng: SystemRandom, stage: number, invalid: ReadonlySet<Difficulty>): Difficulty {
-  const chances = SETTINGS.randomSettings.mapDifficultyChances;
+function rollDifficulty(settings: BossRushSettings, rng: SystemRandom, stage: number, invalid: ReadonlySet<Difficulty>): Difficulty {
+  const chances = settings.RandomSettings.MapDifficultyChances;
   const row = stage < chances.length ? chances[stage] : chances[chances.length - 1];
   const weights = ([0, 1, 2, 3] as Difficulty[]).map((d) =>
     invalid.has(d) ? 0 : Number(row[DIFFICULTY_NAMES[d]] ?? 0),
@@ -247,8 +203,8 @@ function rollDifficulty(rng: SystemRandom, stage: number, invalid: ReadonlySet<D
   return weightedIndex(rng, weights) as Difficulty;
 }
 
-function generateMaps(rng: SystemRandom, count: number): GameMap[] {
-  const banned = new Set(SETTINGS.randomSettings.bannedMaps);
+function generateMaps(settings: BossRushSettings, rng: SystemRandom, count: number): GameMap[] {
+  const banned = new Set(settings.RandomSettings.BannedMaps);
   const selected: GameMap[] = [];
 
   while (selected.length < count) {
@@ -258,7 +214,7 @@ function generateMaps(rng: SystemRandom, count: number): GameMap[] {
 
     for (let attempt = 0; attempt < 100 && candidates.length === 0; attempt++) {
       if (previous !== null) invalid.add(previous);
-      const difficulty = rollDifficulty(rng, selected.length, invalid);
+      const difficulty = rollDifficulty(settings, rng, selected.length, invalid);
       previous = difficulty;
       candidates = GAME_MAPS.filter(
         (m) =>
@@ -274,8 +230,8 @@ function generateMaps(rng: SystemRandom, count: number): GameMap[] {
   return selected;
 }
 
-function generateBosses(rng: SystemRandom, count: number): string[] {
-  const available = SETTINGS.randomSettings.availableBosses
+function generateBosses(settings: BossRushSettings, rng: SystemRandom, count: number): string[] {
+  const available = settings.RandomSettings.AvailableBosses
     .map((b) => BOSS_BY_KEY[b.toLowerCase()])
     .filter(Boolean);
 
@@ -304,11 +260,12 @@ function readCategoryLists(entry: BossSpecialEntry): CategoryLists {
 }
 
 function getBossSpecialTowers(
+  settings: BossRushSettings,
   rng: SystemRandom,
   boss: string,
   chances: ReadonlyMap<string, number>,
 ): string[] {
-  const raw = SETTINGS.randomSettings.bossSpecialTowers[boss] ?? [];
+  const raw = settings.RandomSettings.BossSpecialTowers[boss] ?? [];
   if (raw.length === 0) return [];
 
   const entries = raw.map(readCategoryLists);
@@ -362,37 +319,38 @@ function isValidTowerSet(
 }
 
 
-function pickHero(rng: SystemRandom): string | null {
-  const override = SETTINGS.overrides.hero;
+function pickHero(settings: BossRushSettings, rng: SystemRandom): string | null {
+  const override = settings.Overrides?.Hero;
   if (override) {
     return override === CHOSEN_PRIMARY_HERO
       ? CHOSEN_PRIMARY_HERO
       : HERO_IDS.includes(override) ? override : null;
   }
-  const banned = new Set(SETTINGS.randomSettings.bannedHeroes);
+  const banned = new Set(settings.RandomSettings.BannedHeroes);
   const candidates: string[] = [];
   if (!banned.has(CHOSEN_PRIMARY_HERO)) candidates.push(CHOSEN_PRIMARY_HERO);
   candidates.push(...HERO_IDS.filter((h) => !banned.has(h)));
-  return weightedItem(rng, candidates, (h) => SETTINGS.randomSettings.heroChances[h] ?? 0);
+  return weightedItem(rng, candidates, (h) => settings.RandomSettings.HeroChances[h] ?? 0);
 }
 
 function generateStageTowers(
+  settings: BossRushSettings,
   rng: SystemRandom,
   boss: string,
   map: GameMap,
   nextStageTowers: readonly string[] | null,
 ): string[] {
-  const R = SETTINGS.randomSettings;
-  const ts = R.towerSettings;
+  const R = settings.RandomSettings;
+  const ts = R.TowerSettings;
   const chances = new Map(Object.keys(ts).map((id) => [id, towerChance(ts, id)] as const));
-  const bossTowers = getBossSpecialTowers(rng, boss, chances);
-  const banned = new Set(R.bannedTowers);
+  const bossTowers = getBossSpecialTowers(settings, rng, boss, chances);
+  const banned = new Set(R.BannedTowers);
   const available = TOWER_IDS.filter((id) => !banned.has(id) && (chances.get(id) ?? 0) > 0);
   const proposed: string[] = [];
 
   if (nextStageTowers !== null) {
     proposed.push(...nextStageTowers);
-    const target = nextStageTowers.length + R.stageTowerIncrement;
+    const target = nextStageTowers.length + R.StageTowerIncrement;
 
     const bossCandidates = TOWER_IDS.filter(
       (id) => bossTowers.includes(id) && !proposed.includes(id) && (chances.get(id) ?? 0) > 0,
@@ -412,7 +370,7 @@ function generateStageTowers(
 
   const availableSet = new Set(available);
   proposed.push(
-    ...(SETTINGS.overrides.baseTowerSet ?? []).map(String).filter((id) => id && availableSet.has(id)),
+    ...(settings.Overrides?.BaseTowerSet ?? []).map(String).filter((id) => id && availableSet.has(id)),
   );
   if (proposed.length === 0) proposed.push(...TOWER_IDS.filter((id) => bossTowers.includes(id)));
 
@@ -434,19 +392,20 @@ function generateStageTowers(
     if (water !== null) proposed.push(water);
   }
 
-  while (proposed.length < R.finalStageTowerCount) {
+  while (proposed.length < R.FinalStageTowerCount) {
     const candidates = available.filter((id) => !proposed.includes(id));
     const selected = weightedItem(rng, candidates, (id) => chances.get(id) ?? 0);
     if (selected === null) break;
     proposed.push(selected);
   }
 
-  const hero = pickHero(rng);
+  const hero = pickHero(settings, rng);
   if (hero !== null) proposed.unshift(hero);
   return proposed;
 }
 
 function generateTowers(
+  settings: BossRushSettings,
   rng: SystemRandom,
   stageCount: number,
   maps: readonly GameMap[],
@@ -457,8 +416,8 @@ function generateTowers(
 
   let final: string[] | null = null;
   for (let attempt = 0; attempt < 100; attempt++) {
-    const candidate = generateStageTowers(rng, lastBoss, lastMap, null);
-    if (isValidTowerSet(candidate, SETTINGS.randomSettings.towerSettings, lastMap.mapId)) {
+    const candidate = generateStageTowers(settings, rng, lastBoss, lastMap, null);
+    if (isValidTowerSet(candidate, settings.RandomSettings.TowerSettings, lastMap.mapId)) {
       final = candidate;
       break;
     }
@@ -467,17 +426,17 @@ function generateTowers(
 
   const generated: string[][] = [final];
   for (let i = stageCount - 2; i >= 0; i--) {
-    generated.unshift(generateStageTowers(rng, bosses[i], maps[i], generated[0]));
+    generated.unshift(generateStageTowers(settings, rng, bosses[i], maps[i], generated[0]));
   }
   return generated;
 }
 
-function generateRelics(rng: SystemRandom, stageCount: number, relicOrder: readonly string[]): string[][] {
-  const banned = new Set(SETTINGS.randomSettings.bannedRelics);
+function generateRelics(settings: BossRushSettings, rng: SystemRandom, stageCount: number, relicOrder: readonly string[]): string[][] {
+  const banned = new Set(settings.RandomSettings.BannedRelics);
   const available = new Map(
     relicOrder
       .filter((r) => !banned.has(r))
-      .map((r) => [r, Number(SETTINGS.randomSettings.relicChances[r] ?? 0)] as const),
+      .map((r) => [r, Number(settings.RandomSettings.RelicChances[r] ?? 0)] as const),
   );
 
   const generated: string[][] = [];
@@ -497,19 +456,20 @@ function generateRelics(rng: SystemRandom, stageCount: number, relicOrder: reado
   return generated;
 }
 
-export function generateBossRush(seed: string): BossRushResult {
+export function generateBossRush(seed: string, settings: BossRushSettings): BossRushResult {
 
   const numericSeed = seedFromId(seed);
-  const stageCount = SETTINGS.stageScores.length;
+  const stageCount = settings.StageScores.length;
   const rng = new SystemRandom(numericSeed);
 
-  const maps = generateMaps(rng, stageCount);
-  const bosses = generateBosses(rng, stageCount);
-  const towers = generateTowers(rng, stageCount, maps, bosses);
+  const maps = generateMaps(settings, rng, stageCount);
+  const bosses = generateBosses(settings, rng, stageCount);
+  const towers = generateTowers(settings, rng, stageCount, maps, bosses);
   const relics = generateRelics(
+    settings,
     rng,
     stageCount,
-    Object.keys(SETTINGS.randomSettings.relicChances),
+    Object.keys(settings.RandomSettings.RelicChances),
   );
 
   const isHero = (id: string) => id === CHOSEN_PRIMARY_HERO || HERO_IDS.includes(id);

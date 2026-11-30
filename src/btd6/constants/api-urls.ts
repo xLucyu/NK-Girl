@@ -1,4 +1,5 @@
 export const API_URLS = {
+  BossRushSettings: "https://fast-static-api.nkstatic.com/storage/static/appdocs/11/bossRush/BossRush",
   Boss: "https://data.ninjakiwi.com/btd6/bosses",
   Race: "https://data.ninjakiwi.com/btd6/races",
   Odyssey: "https://data.ninjakiwi.com/btd6/odyssey",

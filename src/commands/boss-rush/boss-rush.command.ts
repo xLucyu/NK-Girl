@@ -6,9 +6,10 @@ import {
   BossRushResult, 
   EventBody, 
   EventCacheEntry, 
-  EventType 
+  EventType,
+  eventScheduler
 } from "@btd6";
-import { Command } from "@discord";
+import { Command, ComponentState } from "@discord";
 
 
 export type BossRushProps = EventCacheEntry<EventBody, BossRushResult>;
@@ -26,6 +27,13 @@ export class BossRushCommand extends BaseCommand<EventBody, BossRushResult> {
 
   protected getIdentity(data: EventBody): string {
     return data.id;
+  }
+
+  public override async resolveEvent(eventProps: BossRushProps | null, state: ComponentState): Promise<BossRushProps["currentEvent"]> {
+    if (!eventProps && !state.event) {
+      return eventScheduler.getEventCache(EventType.BossRush).getCurrentForCommand();
+    }
+    return super.resolveEvent(eventProps, state);
   }
 
   public buildAnnouncement(eventProps: BossRushProps["currentEvent"]): Announcement {

@@ -190,6 +190,13 @@ export const MAPS = [
     "isStandard": true
   },
   {
+    "id": "ScrapyardDerby",
+    "category": "Intermediate",
+    "mapMusic": "Carnival-Complextro",
+    "hasWater": false,
+    "isStandard": true
+  },
+  {
     "id": "LostCrevasse",
     "category": "Intermediate",
     "mapMusic": "MusicWinterChilledMix",

@@ -43,7 +43,8 @@ export const TowerImages = {
   SuperMonkey: "towers/SuperMonkey.png",
   TackShooter: "towers/TackShooter.png",
   WizardMonkey: "towers/WizardMonkey.png",
-  Skywarden: "towers/Skywarden.png"
+  Skywarden: "towers/Skywarden.png",
+  Bloonscrapper: "towers/Bloonscrapper.png"
 };
 
 export const TowerContainers = {

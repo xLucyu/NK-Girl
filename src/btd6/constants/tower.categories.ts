@@ -44,6 +44,7 @@ export const DEFAULT_TOWERS = [
   { id: "MonkeyVillage", category: "Support" },
   { id: "EngineerMonkey", category: "Support" },
   { id: "BeastHandler", category: "Support" },
+  { id: "Bloonscrapper", category: "Support" }  
 ]
 
 export const API_TOWER_ORDER = [
@@ -72,7 +73,8 @@ export const API_TOWER_ORDER = [
   "BeastHandler",
   "Mermonkey",
   "Desperado",
-  "Skywarden"
+  "Skywarden",
+  "Bloonscrapper"
 ];
 
 export const INGAME_ORDER_RAW = Object.fromEntries(

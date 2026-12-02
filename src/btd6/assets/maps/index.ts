@@ -67,6 +67,7 @@ export const MapImages = {
   Resort: "maps/Resort.png",
   Sanctuary: "maps/Sanctuary.png",
   Scrapyard: "maps/Scrapyard.png",
+  ScrapyardDerby: "maps/ScrapyardDerby.png",
   Skates: "maps/Skates.png",
   SkullTweak: "maps/SkullTweak.png",
   SpaPits: "maps/SpaPits.png",

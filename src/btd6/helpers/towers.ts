@@ -13,7 +13,8 @@ export type TowerCategories = Record<keyof typeof CATEGORIES, TowerEntry[]>;
 function getCrossPaths(tower: Tower): [number, number, number] { 
   
   const getTier = (blockedTiers: number | undefined): number => {
-    if (blockedTiers === undefined || blockedTiers === -1) return 5; // ct doesnt have crossPaths
+    if (blockedTiers === undefined) return 5;
+    if (blockedTiers === -1) return 0;
     return Math.max(0, 5 - blockedTiers);
   }
 
